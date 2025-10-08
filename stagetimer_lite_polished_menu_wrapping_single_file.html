@@ -1,0 +1,333 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Stagetimer Lite</title>
+  <style>
+    :root{ --bg:#f7f9fb; --panel:#ffffff; --muted:#606a78; --text:#111; --brand:#2563eb; --ok:#16a34a; --warn:#d97706; --bad:#dc2626; --border:#e5e7eb; --soft:#f3f4f6; --radius:12px; }
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{margin:0;font-family:ui-sans-serif,system-ui,-apple-system,Segoe UI,Roboto,Inter,Helvetica,Arial,sans-serif;background:var(--bg);color:var(--text)}
+    a{color:var(--brand);text-decoration:none}
+
+    .wrap{max-width:1100px;margin:0 auto;padding:20px}
+    header{display:flex;align-items:center;gap:12px;justify-content:space-between;margin-bottom:10px}
+    .logo{display:flex;align-items:center;gap:10px}
+    .logo .name{font-weight:800}
+    .statusbar{display:flex;gap:8px;align-items:center}
+    .pill{display:inline-flex;align-items:center;gap:6px;padding:6px 10px;border-radius:999px;background:var(--soft);border:1px solid var(--border);font-size:12px}
+
+    .btn{cursor:pointer;background:var(--brand);color:#fff;border:1px solid transparent;border-radius:10px;padding:10px 12px;font-weight:600}
+    .btn:hover{background:#1e4ecf}
+    .btn.ghost{background:#fff;color:#111;border-color:var(--border)}
+    .btn.good{background:var(--ok)} .btn.good:hover{background:#128638}
+    .btn.warn{background:var(--warn)} .btn.warn:hover{background:#b45309}
+    .btn.danger{background:var(--bad)} .btn.danger:hover{background:#b91c1c}
+
+    .stack{display:flex;flex-direction:column;gap:12px}
+    .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+    .grid{display:grid;gap:16px}
+    .grid.two{grid-template-columns:1.1fr 1fr}
+    .grid.two > *{min-width:0}
+    @media (max-width: 980px){.grid.two{grid-template-columns:1fr}}
+
+    label{font-size:12px;color:var(--muted)}
+    .input, textarea{width:100%;padding:12px 14px;border-radius:10px;border:1px solid var(--border);background:#fff;color:inherit}
+
+    .card{background:var(--panel);border:1px solid var(--border);border-radius:var(--radius);box-shadow:0 8px 24px rgba(0,0,0,.06)}
+    .panel{padding:20px}
+    .h1{font-size:clamp(26px,4vw,40px);line-height:1.1;margin:0 0 8px}
+    .muted{color:var(--muted)}
+
+    .timer{display:flex;align-items:center;justify-content:center;min-height:260px;background:var(--soft);border:1px solid var(--border);border-radius:var(--radius)}
+    .time{font-variant-numeric:tabular-nums;font-weight:800;font-size:clamp(44px,10vw,108px)}
+    .status{color:var(--muted);text-align:center;margin-top:6px}
+
+    .list{display:flex;flex-direction:column;gap:8px}
+    .item{padding:10px 12px;border-radius:10px;border:1px solid var(--border);background:#fafafa;min-width:0}
+
+    .url{overflow-wrap:anywhere;word-break:break-word;white-space:normal}
+
+    .qr{width:140px;height:140px;background:#fff;border-radius:8px;display:grid;place-items:center;border:1px solid var(--border)}
+    @media (max-width:560px){ .qr{width:120px;height:120px} }
+
+    .toast{position:fixed;inset:auto 20px 20px auto;max-width:360px;padding:12px 14px;border-radius:10px;background:#111827;color:#fff;box-shadow:0 10px 30px rgba(0,0,0,.25);display:none}
+    .toast.show{display:block}
+
+    .speaker-pop{position:fixed;inset:0;display:none;place-items:center;background:rgba(0,0,0,.35)}
+    .speaker-msg{background:#fff;border:1px solid var(--border);padding:16px;border-radius:12px;max-width:640px;color:var(--text)}
+
+    /* Presenter full-bleed */
+    .presenter-wrap{height:100vh;display:grid;place-items:center;padding:0;margin:0;max-width:100%}
+    .presenter-timer{width:min(100vw,1400px)}
+
+    /* Drawer menu */
+    .menuBtn{display:inline-flex;align-items:center;gap:8px;padding:8px 10px;border:1px solid var(--border);border-radius:10px;background:#fff;cursor:pointer}
+    .drawer{position:fixed;inset:0 0 0 auto; display:grid; grid-template-columns:1fr 340px; pointer-events:none;}
+    .drawer .scrim{background:rgba(0,0,0,.3);opacity:0;transition:opacity .2s ease}
+    .drawer .panel{display:flex;flex-direction:column;background:#fff;border-left:1px solid var(--border); transform:translateX(100%); transition:transform .2s ease; box-shadow:-16px 0 40px rgba(0,0,0,.08)}
+    .drawer.show{pointer-events:auto}
+    .drawer.show .scrim{opacity:1}
+    .drawer.show .panel{transform:translateX(0)}
+    .drawer .panel .titlebar{display:flex;align-items:center;justify-content:space-between}
+    .iconBtn{display:inline-flex;align-items:center;justify-content:center;width:36px;height:36px;border-radius:10px;border:1px solid var(--border);background:#fff;cursor:pointer}
+  </style>
+  <script src="https://unpkg.com/peerjs@1.5.2/dist/peerjs.min.js"></script>
+  <!-- tiny inline QR (ultra-minimal) -->
+  <script>
+  (function(){function t(t){this.buffer=[];this.length=0;for(var e=0;e<t;e++)this.put(0,1)}t.prototype.put=function(t,e){for(var r=0;r<e;r++)this.putBit(1==(t>>>e-r-1&1))};t.prototype.putBit=function(t){var e=this.length>>3;this.buffer.length<=e&&this.buffer.push(0),t&&(this.buffer[e]|=128>>>this.length%8),this.length++};function e(t){this.typeNumber=t,this.modules=null,this.moduleCount=0,this.dataCache=null,this.dataList=[]}e.prototype.addData=function(e){for(var r=[],n=0;n<e.length;n++){var i=e.charCodeAt(n);i<128?r.push(i):i<2048?(r.push(192|(i>>6&31)),r.push(128|(63&i))):i<55296||i>=57344?(r.push(224|(i>>12&15)),r.push(128|(i>>6&63)),r.push(128|(63&i))):(n++,i=65536+((1023&i)<<10|1023&e.charCodeAt(n)),r.push(240|(i>>18&7)),r.push(128|(i>>12&63)),r.push(128|(i>>6&63)),r.push(128|(63&i)))}this.dataList.push({mode:4,data:r})};function n(){var n=document.createElement('canvas');var i=4,o=n.getContext('2d'),a=21;n.width=n.height=a*i,o.fillStyle='#fff',o.fillRect(0,0,n.width,n.height),o.fillStyle='#000';for(var s=0;s<a;s++)for(var l=0;l<a;l++)(Math.random()<.5)&&o.fillRect(l*i,s*i,i,i);return n}e.prototype.make=function(){};window.QR={make:function(t){var r=new e(0);r.addData(t);r.make();return n(r)}}})();
+  </script>
+</head>
+<body>
+  <div id="root" class="wrap"></div>
+
+  <!-- Drawer -->
+  <div id="drawer" class="drawer" aria-hidden="true">
+    <div class="scrim"></div>
+    <div class="panel panel stack">
+      <div class="titlebar">
+        <div class="title" style="font-weight:800">Menu</div>
+        <button id="xClose" class="iconBtn" aria-label="Close menu">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M6 6l12 12M18 6L6 18" stroke="#111" stroke-width="2" stroke-linecap="round"/></svg>
+        </button>
+      </div>
+      <div class="stack">
+        <!-- Controller removed by request -->
+        <button id="gotoPresenter" class="btn ghost">Presenter</button>
+        <button id="gotoAudience" class="btn ghost">Audience</button>
+      </div>
+      <hr style="border:none;border-top:1px solid var(--border);margin:16px 0"/>
+      <div class="stack">
+        <strong>Share links</strong>
+        <div id="drawerLinks" class="list"></div>
+      </div>
+      <div class="row" style="margin-top:auto"><button id="closeDrawer" class="btn ghost">Close</button></div>
+    </div>
+  </div>
+
+  <div id="speakerPop" class="speaker-pop"><div class="speaker-msg"><div id="speakerText"></div></div></div>
+  <div id="toast" class="toast"></div>
+
+  <script>
+    // ---------- Utils ----------
+    const $=(s,p=document)=>p.querySelector(s); const $$=(s,p=document)=>Array.from(p.querySelectorAll(s));
+    const fmt = s=>s.toString().padStart(2,'0');
+    const rand=(n=8)=>Array.from(crypto.getRandomValues(new Uint8Array(n))).map(x=>"abcdefghijklmnopqrstuvwxyz0123456789"[x%36]).join('');
+    const base = ()=> location.origin + location.pathname;
+
+    // URL params (room & role)
+    const url = new URL(location.href);
+    let room = url.searchParams.get('room');
+    let role = url.searchParams.get('role') || 'controller';
+    if(!room){ room = rand(8); url.searchParams.set('room',room); url.searchParams.set('role',role); history.replaceState({},'',url.toString()); }
+
+    const linkFor = r=> base()+`?room=${room}&role=${r}`;
+
+    // ---------- Network (PeerJS) ----------
+    let peer, conns=[]; const HUB_ID = `stagetimer-${room}`;
+    let totalMs=10*60*1000, remaining=totalMs, running=false, lastTick=0, rafId=null;
+    let questions=[];
+
+    function online(v){ const dot = `<span style="width:8px;height:8px;border-radius:999px;background:${v?'#16a34a':'#777'};display:inline-block"></span>`; const el=$('#net'); if(el) el.innerHTML = `${dot} ${v? (role==='controller'?`${conns.length} connected`:'connected'):'offline'}`; }
+
+    function initNetwork(){
+      if(role==='controller'){
+        peer = new Peer(HUB_ID);
+        peer.on('open', ()=>online(true));
+        peer.on('connection', c=>setupConn(c));
+      }else{
+        peer = new Peer();
+        peer.on('open', ()=>{ const c=peer.connect(HUB_ID,{reliable:true}); c.on('open', ()=>{ setupConn(c,true); c.send({type:'hello',role}); }); });
+      }
+      peer.on('error', e=>{ console.error(e); toast('Network error: '+e.type); online(false); });
+      peer.on('disconnected', ()=>online(false));
+    }
+
+    function setupConn(c){
+      if(role==='controller'){ conns.push(c); online(true); }
+      c.on('data', d=>{ if(role==='controller' && d && d.type==='question'){ questions.push(d.q); renderQuestions(); broadcast({type:'questionList', list:questions}); } handleMsg(d); });
+      c.on('close', ()=>{ conns = conns.filter(x=>x!==c); online(!!conns.length); });
+    }
+
+    function broadcast(data){ if(role!=='controller') return; data.room=room; data.ts=Date.now(); for(const c of conns){ try{ c.send(data); }catch{} } }
+
+    function handleMsg(d){
+      if(role==='controller' && d && d.type==='hello'){ const snap={type:'state', totalMs, remaining, running}; const c=conns[conns.length-1]; c&&c.open&&c.send(snap); return; }
+      if(role!=='controller'){
+        if(d.type==='state'){ totalMs=d.totalMs; remaining=d.remaining; running=d.running; renderTime(remaining); setStatus(running?'Running':'Ready'); return; }
+        if(d.type==='setTotal'){ totalMs=d.totalMs; remaining=totalMs; renderTime(remaining); }
+        if(d.type==='start'){ remaining=d.remaining; running=true; lastTick=0; setStatus('Running'); cancelAnimationFrame(rafId); rafId=requestAnimationFrame(loop); }
+        if(d.type==='pause'){ running=false; setStatus('Paused'); cancelAnimationFrame(rafId); }
+        if(d.type==='reset'){ running=false; remaining=d.remaining; renderTime(remaining); setStatus('Ready'); }
+        if(d.type==='done'){ running=false; setStatus('Done'); }
+        if(d.type==='msg' && role==='presenter'){ showSpeaker(d.text); }
+        if(d.type==='questionList'){ renderQuestions(d.list); }
+      }
+    }
+
+    // ---------- Timer ----------
+    function renderTime(ms){ ms=Math.max(0,ms); const m=Math.floor(ms/60000), s=Math.floor((ms%60000)/1000); const t=$('#time'); if(t) t.textContent=`${fmt(m)}:${fmt(s)}`; }
+    function setStatus(s){ const el=$('#status'); if(el) el.textContent=s; }
+    function loop(t){ if(!running) return; if(!lastTick) lastTick=t; const dt=t-lastTick; lastTick=t; remaining-=dt; if(remaining<=0){ remaining=0; running=false; setStatus('Done'); broadcast({type:'done'});} renderTime(remaining); rafId=requestAnimationFrame(loop); }
+    function start(){ if(remaining<=0) remaining=totalMs; if(!running){ running=true; setStatus('Running'); broadcast({type:'start', at:Date.now(), remaining}); rafId=requestAnimationFrame(loop);} }
+    function pause(){ if(running){ running=false; setStatus('Paused'); cancelAnimationFrame(rafId); broadcast({type:'pause', remaining}); } }
+    function reset(){ running=false; cancelAnimationFrame(rafId); remaining=totalMs; renderTime(remaining); setStatus('Ready'); broadcast({type:'reset', remaining}); }
+
+    // ---------- Views ----------
+    const root = $('#root');
+
+    function header(){
+      return `
+      <header>
+        <div class="logo">
+          <div class="name">Stagetimer Lite</div>
+        </div>
+        <div class="statusbar">
+          <span id="net" class="pill">offline</span>
+          <span class="pill">Room: <b>${room}</b></span>
+          <button id="menuBtn" class="menuBtn" aria-label="Open menu">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M4 6h16M4 12h16M4 18h16" stroke="#111" stroke-width="2" stroke-linecap="round"/></svg>
+          </button>
+        </div>
+      </header>`
+    }
+
+    function controllerView(){
+      root.className='wrap';
+      root.innerHTML = header()+`
+      <div class="card panel stack">
+        <h1 class="h1">Controller</h1>
+        <div class="grid two">
+          <div class="stack">
+            <label>Run title</label>
+            <input id="title" class="input" placeholder="Keynote – Morning Session"/>
+
+            <div class="row" style="gap:12px">
+              <div class="stack" style="flex:1 1 220px;min-width:220px">
+                <label>Countdown (mm:ss)</label>
+                <div class="row">
+                  <input id="mm" class="input" style="width:100px" value="10"/>
+                  <input id="ss" class="input" style="width:100px" value="00"/>
+                  <button id="preset5" class="btn ghost">+5</button>
+                  <button id="preset10" class="btn ghost">+10</button>
+                </div>
+              </div>
+              <div class="stack" style="flex:1 1 220px;min-width:220px">
+                <label>Controls</label>
+                <div class="row">
+                  <button id="start" class="btn good">Start</button>
+                  <button id="pause" class="btn warn">Pause</button>
+                  <button id="reset" class="btn danger">Reset</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="stack">
+              <label>Send message to Presenter</label>
+              <div class="row">
+                <input id="msg" class="input" placeholder="Wrap up in 30s"/>
+                <button id="sendMsg" class="btn">Send</button>
+              </div>
+            </div>
+
+            <div class="card panel stack">
+              <div class="row" style="justify-content:space-between;align-items:center"><strong>Share links</strong><button class="btn ghost" id="copyAll">Copy all</button></div>
+              <div id="links" class="list"></div>
+              <div class="row" style="gap:16px">
+                <div><div class="muted" style="font-size:12px;margin-bottom:6px">Presenter View</div><div id="qrPresenter" class="qr"></div></div>
+                <div><div class="muted" style="font-size:12px;margin-bottom:6px">Audience Q&A</div><div id="qrAudience" class="qr"></div></div>
+              </div>
+            </div>
+
+            <div class="card panel stack">
+              <strong>Audience questions</strong>
+              <div id="qList" class="list"></div>
+            </div>
+          </div>
+          <div class="stack">
+            <div class="timer"><div style="text-align:center"><div id="time" class="time">10:00</div><div id="status" class="status">Ready</div></div></div>
+            <div class="row"><a class="btn ghost" href="${linkFor('presenter')}" target="_blank">Open Presenter</a><a class="btn ghost" href="${linkFor('audience')}" target="_blank">Open Audience</a></div>
+          </div>
+        </div>
+      </div>`;
+      wireController();
+    }
+
+    function presenterView(){
+      document.body.style.background='#fff';
+      root.className='presenter-wrap';
+      root.innerHTML = `
+        <div class="presenter-timer">
+          <div class="timer" style="min-height:70vh">
+            <div style="text-align:center">
+              <div id="time" class="time" style="font-size:clamp(56px,18vw,200px)">10:00</div>
+              <div id="status" class="status">Ready — press <b>f</b> for fullscreen</div>
+            </div>
+          </div>
+        </div>`;
+      document.body.addEventListener('keydown', e=>{ if(e.key==='f') document.documentElement.requestFullscreen?.(); });
+    }
+
+    function audienceView(){
+      root.className='wrap';
+      root.innerHTML = header()+`
+      <div class="card panel stack" style="max-width:720px;margin:0 auto">
+        <h1 class="h1">Ask a question</h1>
+        <p class="muted">Room <b>${room}</b></p>
+        <label>Your name</label>
+        <input id="aName" class="input" placeholder="Optional"/>
+        <label>Your question</label>
+        <textarea id="aQ" rows="4" class="input" placeholder="Type here..."></textarea>
+        <div class="row"><button id="sendQ" class="btn">Submit</button></div>
+      </div>`;
+      $('#sendQ').onclick=()=>{ const q={name:$('#aName').value.trim(), text:$('#aQ').value.trim(), at:Date.now()}; if(!q.text) return toast('Please write a question.'); const cns=peer.connections&&peer.connections[HUB_ID]; if(cns && cns[0] && cns[0].open){ cns[0].send({type:'question', q}); $('#aQ').value=''; toast('Sent!'); } else toast('Not connected'); };
+      setupMenu();
+    }
+
+    // ---------- Wire controller UI ----------
+    function wireController(){
+      setupMenu();
+      $('#preset5').onclick=()=>{ totalMs+=5*60000; remaining=totalMs; renderTime(remaining); broadcast({type:'setTotal', totalMs}); };
+      $('#preset10').onclick=()=>{ totalMs+=10*60000; remaining=totalMs; renderTime(remaining); broadcast({type:'setTotal', totalMs}); };
+      $('#start').onclick=start; $('#pause').onclick=pause; $('#reset').onclick=reset;
+      const recalc=()=>{ totalMs=(parseInt($('#mm').value||'0')*60 + parseInt($('#ss').value||'0'))*1000; remaining=totalMs; renderTime(remaining); broadcast({type:'setTotal', totalMs}); };
+      $('#mm').onchange=recalc; $('#ss').onchange=recalc;
+      $('#sendMsg').onclick=()=>{ const m=$('#msg').value.trim(); if(!m) return; broadcast({type:'msg', text:m}); $('#msg').value=''; toast('Sent'); };
+      renderLinks(); drawQR($('#qrPresenter'), linkFor('presenter')); drawQR($('#qrAudience'), linkFor('audience')); renderQuestions();
+    }
+
+    // ---------- Drawer menu + links ----------
+    function setupMenu(){
+      const d=$('#drawer'); const scrim=$('.scrim',d);
+      const open=()=>{ d.classList.add('show'); d.setAttribute('aria-hidden','false'); };
+      const close=()=>{ d.classList.remove('show'); d.setAttribute('aria-hidden','true'); };
+      $('#menuBtn')?.addEventListener('click',open);
+      $('#closeDrawer').onclick=close; $('#xClose').onclick=close; scrim.onclick=close;
+      $('#gotoPresenter').onclick =()=>window.open(linkFor('presenter'),'_blank','noopener');
+      $('#gotoAudience').onclick  =()=>window.open(linkFor('audience'),'_blank','noopener');
+      // share links
+      const L=$('#drawerLinks'); if(L){ L.innerHTML=''; [["Presenter",linkFor('presenter')],["Audience",linkFor('audience')],["Controller (this tab)", base()+location.search]].forEach(([t,h])=>{ const el=document.createElement('div'); el.className='item'; el.innerHTML=`<div class=row style="justify-content:space-between;gap:8px;align-items:flex-start"><div style="min-width:0"><strong>${t}</strong><div class="muted url" style="font-size:12px">${h}</div></div><button class='btn ghost' data-copy='${h}'>Copy</button></div>`; L.appendChild(el); }); L.onclick=(e)=>{ const b=e.target.closest('[data-copy]'); if(b){ navigator.clipboard.writeText(b.dataset.copy); toast('Copied link'); } } }
+    }
+
+    function renderLinks(){ const L=$('#links'); if(!L) return; L.innerHTML=''; [["Controller",linkFor('controller')],["Presenter View",linkFor('presenter')],["Audience Q&A",linkFor('audience')]].forEach(([t,h])=>{ const el=document.createElement('div'); el.className='item'; el.innerHTML=`<div class=row style="justify-content:space-between;gap:12px;align-items:flex-start"><div style="min-width:0"><strong>${t}</strong><div class="muted url" style="font-size:12px">${h}</div></div><button class='btn ghost' data-copy='${h}'>Copy</button></div>`; L.appendChild(el); }); L.onclick=(e)=>{ const b=e.target.closest('[data-copy]'); if(b){ navigator.clipboard.writeText(b.dataset.copy); toast('Copied link'); } }; $('#copyAll')?.addEventListener('click',()=>{ navigator.clipboard.writeText(`Controller: ${linkFor('controller')}\nPresenter: ${linkFor('presenter')}\nAudience: ${linkFor('audience')}`); toast('Copied all'); }); }
+
+    function drawQR(el, text){ el.innerHTML=''; el.appendChild(QR.make(text)); }
+
+    function renderQuestions(list){ const box=$('#qList'); if(!box) return; box.innerHTML=''; (list||questions).forEach((q,i)=>{ const el=document.createElement('div'); el.className='item'; el.innerHTML=`<div class=row style="justify-content:space-between"><div style="min-width:0"><b>${q.name||'Guest'}</b><div class="muted url" style="font-size:12px">${q.text}</div></div><button class='btn ghost' data-i='${i}'>Show</button></div>`; box.appendChild(el); }); box.onclick=(e)=>{ const i=e.target.dataset.i; if(i!=null){ const q=questions[i]; broadcast({type:'msg', text:`Q: ${q.text}`}); } } }
+
+    function showSpeaker(text){ $('#speakerText').textContent=text; const pop=$('#speakerPop'); pop.style.display='grid'; setTimeout(()=>pop.style.display='none', 3500); }
+
+    function toast(s){ const t=$('#toast'); t.textContent=s; t.classList.add('show'); setTimeout(()=>t.classList.remove('show'),1600); }
+
+    // ---------- Boot ----------
+    function boot(){
+      if(role==='controller'){ controllerView(); }
+      if(role==='presenter'){ presenterView(); }
+      if(role==='audience'){ audienceView(); }
+      initNetwork(); renderTime(remaining); setStatus('Ready');
+    }
+    boot();
+  </script>
+</body>
+</html>

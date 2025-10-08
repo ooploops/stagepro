@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Stagetimer Pro</title>
+  <link rel="stylesheet" href="styles.css">
+  <script src="https://unpkg.com/peerjs@1.5.2/dist/peerjs.min.js"></script>
+</head>
+<body>
+  <div id="root" class="wrap"></div>
+
+  <!-- Drawer Menu -->
+  <div id="drawer" class="drawer" aria-hidden="true">
+    <div class="scrim"></div>
+    <div class="panel panel stack">
+      <div class="titlebar">
+        <div class="title" style="font-weight:800">Menu</div>
+        <button id="xClose" class="iconBtn" aria-label="Close menu">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        </button>
+      </div>
+      
+      <div class="stack">
+        <button id="gotoPresenter" class="btn ghost">🎯 Presenter View</button>
+        <button id="gotoAudience" class="btn ghost">❓ Audience Q&A</button>
+        <button id="gotoController" class="btn ghost">🎛️ Controller</button>
+      </div>
+      
+      <hr style="border:none;border-top:1px solid var(--border);margin:16px 0"/>
+      
+      <div class="stack">
+        <strong>📱 Share Links</strong>
+        <div id="drawerLinks" class="list"></div>
+      </div>
+      
+      <div class="row" style="margin-top:auto">
+        <button id="closeDrawer" class="btn ghost">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Speaker Message Popup -->
+  <div id="speakerPop" class="speaker-pop">
+    <div class="speaker-msg">
+      <div id="speakerText"></div>
+      <button id="closeSpeaker" class="btn ghost" style="margin-top:12px">Dismiss</button>
+    </div>
+  </div>
+
+  <!-- Toast Notifications -->
+  <div id="toast" class="toast"></div>
+
+  <!-- Progress Bar -->
+  <div id="progressBar" class="progress-bar">
+    <div id="progressFill" class="progress-fill"></div>
+  </div>
+
+  <!-- Settings Panel -->
+  <div id="settingsPanel" class="settings-panel">
+    <div class="settings-header">
+      <h4>⚙️ Settings</h4>
+      <button id="closeSettings" class="iconBtn">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      </button>
+    </div>
+    <div class="settings-body stack">
+      <div class="setting-item">
+        <label class="setting-label">
+          <input type="checkbox" id="soundEnabled" checked>
+          🔊 Sound Notifications
+        </label>
+      </div>
+      <div class="setting-item">
+        <label class="setting-label">
+          <input type="checkbox" id="browserNotifications">
+          🔔 Browser Notifications
+        </label>
+      </div>
+      <div class="setting-item">
+        <label class="setting-label">
+          <input type="checkbox" id="showProgress" checked>
+          📊 Progress Bar
+        </label>
+      </div>
+      <div class="setting-item">
+        <label>⏰ Warning Times (minutes)</label>
+        <div class="row">
+          <input type="number" id="warning1" value="5" min="1" max="60" class="mini-input">
+          <input type="number" id="warning2" value="2" min="1" max="60" class="mini-input">
+          <input type="number" id="warning3" value="1" min="1" max="60" class="mini-input">
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="qr-generator.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
